@@ -178,10 +178,15 @@ F.openPhoto = (kind, date, meal) => {
   document.body.append(inp);
   inp.onchange = async () => {
     const file = inp.files && inp.files[0]; inp.remove(); if (!file) return;
-    let data; try { data = await compress(file, 1100); } catch (e) { return F.toast('تعذر قراءة الصورة'); }
+    let data; try { data = await compress(file, 900); } catch (e) { return F.toast('تعذر قراءة الصورة'); }
     const sh = F.sheet(`<h2>${kind === 'meal' ? 'تحليل الوجبة' : 'قراءة شاشة الجهاز'}</h2><img src="${data}" style="width:100%;max-height:220px;object-fit:cover;border-radius:20px;margin-bottom:14px"><div id="aiBox" class="empty"><span class="spin"></span><div style="margin-top:10px">الذكاء الاصطناعي يحلل الصورة…</div></div>`);
     try {
-      const r = await F.api('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, image: data }) });
+      let r, lastE; const payload = JSON.stringify({ kind, image: data });
+      for (let i = 0; i < 2 && !r; i++) {
+        try { r = await F.api('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }); }
+        catch (e2) { lastE = e2; if (e2.status === 401 || e2.status === 413 || e2.status === 503 || e2.status === 429) break; }
+      }
+      if (!r) throw lastE || new Error('ai');
       if (kind === 'meal') showMeal(sh, r, date, meal); else showMachine(sh, r, date);
     } catch (e) {
       const code = e.body && e.body.error; let msg = 'صار خطأ بالتحليل، حاول مرة ثانية.' + (e.body && e.body.st ? ' (كود ' + esc(String(e.body.st)) + ')' : '') + (e.body && e.body.msg ? '<div class="mut sm" style="margin-top:6px;direction:ltr;text-align:left">' + esc(e.body.msg) + '</div>' : '');
