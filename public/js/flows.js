@@ -140,7 +140,7 @@ F.openWeight = () => {
 
 /* ---------- الكارديو ---------- */
 F.openCardioAdd = (date, pre) => {
-  const grid = () => `<h2>اختار الجهاز</h2><div class="grid2">${F.MACHINES.map(m => `<button class="btn" style="flex-direction:column;padding:16px 8px;gap:4px" data-mm="${m.id}"><span style="font-size:28px">${m.ic}</span><span class="sm">${m.n}</span></button>`).join('')}</div>`;
+  const grid = () => `<h2>اختار الجهاز</h2><div class="grid2">${F.MACHINES.map(m => `<button class="btn" style="flex-direction:column;padding:16px 8px;gap:4px" data-mm="${m.id}"><span style="font-size:28px">${m.ic}</span><span class="sm">${esc(m.n)}</span></button>`).join('')}</div>`;
   const sh = F.sheet(grid());
   const form = (mid, pv) => {
     pv = pv || {}; const m = F.machine(mid), w = F.curWeight();
@@ -219,7 +219,7 @@ function showMachine(sh, r, date) {
   const mid = MAP[r.machine] || 'other', box = $('#aiBox', sh), w = F.curWeight();
   const dur = F.num(r.duration_min, 0) || '', kc = r.calories != null ? F.num(r.calories, 0) : '';
   box.className = ''; box.innerHTML = `<div class="mut sm" style="margin-bottom:10px">${esc(r.note || '')} ${r.confidence ? '· ثقة ' + ({ high: 'عالية', medium: 'متوسطة', low: 'منخفضة' }[r.confidence] || '') : ''}</div>
-    <div class="field"><label>الجهاز</label><select class="inp" id="mmM">${F.MACHINES.map(m => `<option value="${m.id}" ${m.id === mid ? 'selected' : ''}>${m.n}</option>`).join('')}</select></div>
+    <div class="field"><label>الجهاز</label><select class="inp" id="mmM">${F.MACHINES.map(m => `<option value="${m.id}" ${m.id === mid ? 'selected' : ''}>${esc(m.n)}</option>`).join('')}</select></div>
     <div class="grid3"><div class="field"><label>المدة (د)</label><input class="inp n" id="mmD" inputmode="decimal" value="${dur}"></div><div class="field"><label>السعرات</label><input class="inp n" id="mmK" inputmode="decimal" value="${kc}"></div><div class="field"><label>المسافة (كم)</label><input class="inp n" id="mmDist" inputmode="decimal" value="${r.distance_km != null ? F.num(r.distance_km) : ''}"></div></div>
     <div class="xs mut" style="margin:-4px 0 10px">إذا تركت السعرات فارغة، تنحسب من المدة والسرعة والوزن.${r.speed_kmh ? ' (السرعة المقروءة: ' + r.speed_kmh + ' كم/س)' : ''}</div>
     <button class="btn amb blk" id="mmS">تسجيل الجلسة</button>`;

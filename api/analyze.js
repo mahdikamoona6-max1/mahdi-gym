@@ -1,5 +1,5 @@
 'use strict';
-const { authed, send } = require('../lib/common');
+const { authed, send, sameOrigin, limited, ipOf } = require('../lib/common');
 const gem = require('../lib/gemini');
 
 const MEAL = `أنت خبير تغذية. حلل صورة الوجبة وارجع JSON فقط بهذا الشكل بالضبط:
@@ -13,6 +13,8 @@ module.exports = async (req, res) => {
   try {
     if (!authed(req)) return send(res, 401, { error: 'auth' });
     if (req.method !== 'POST') return send(res, 405, { error: 'method' });
+    if (!sameOrigin(req)) return send(res, 403, { error: 'origin' });
+    if (limited('ai:' + ipOf(req), 40, 600000)) return send(res, 429, { error: 'many' });
     let b = req.body;
     if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
     b = b || {};
@@ -33,6 +35,6 @@ module.exports = async (req, res) => {
   } catch (e) {
     console.error('analyze', e && e.message);
     const st = e && e.status;
-    send(res, st === 429 ? 429 : 502, { error: st === 429 ? 'quota' : 'ai', msg: String((e && e.message) || '').slice(0, 200) });
+    send(res, st === 429 ? 429 : 502, { error: st === 429 ? 'quota' : 'ai' });
   }
 };

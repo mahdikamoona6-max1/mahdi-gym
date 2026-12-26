@@ -1,11 +1,14 @@
 'use strict';
-const { authed, send } = require('../../lib/common');
+const { authed, send, sameOrigin, limited, ipOf } = require('../../lib/common');
 const store = require('../../lib/store');
 module.exports = async (req, res) => {
   try {
     if (!authed(req)) return send(res, 401, { error: 'auth' });
+    if (req.method !== 'GET' && !sameOrigin(req)) return send(res, 403, { error: 'origin' });
+    if (limited('doc:' + ipOf(req), 600, 60000)) return send(res, 429, { error: 'many' });
     const { id } = req.query || {};
-    if (!/^[A-Za-z0-9_\-.]{1,80}$/.test(id || '')) return send(res, 404, { error: 'nf' });
+    // Whitelist of doc ids (also blocks __proto__ and friends).
+    if (!/^(profile|plan|weights|foods|supps|day-\d{4}-\d{2}-\d{2})$/.test(id || '')) return send(res, 404, { error: 'nf' });
     if (req.method === 'PUT') {
       let d = req.body;
       if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return send(res, 400, { error: 'json' }); } }
