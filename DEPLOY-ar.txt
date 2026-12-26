@@ -1,0 +1,10 @@
+نادي مهدي - التزامي الغذائي
+=============================
+1) GitHub: مستودع جديد باسم fit (Private)، والكود ينرفع عليه.
+2) Vercel: Add New > Project > اختار مستودع fit > Application Preset = Other > Deploy.
+3) Vercel > Settings > Environment Variables (ثلاثة متغيرات):
+   APP_PASSWORD   = كلمة مرور قوية (هي اللي تدخل بيها للتطبيق)
+   DATABASE_URL   = نفس رابط Neon (الجدول fit_kv ينعمل تلقائياً)
+   GEMINI_API_KEY = مفتاح مجاني من https://aistudio.google.com/apikey
+4) Deployments > آخر نشر > Redeploy.
+5) آيفون: افتح الرابط بـ Safari > مشاركة > إضافة إلى الشاشة الرئيسية.

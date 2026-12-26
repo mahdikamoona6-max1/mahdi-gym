@@ -1,0 +1,38 @@
+'use strict';
+const { authed, send } = require('../lib/common');
+const gem = require('../lib/gemini');
+
+const MEAL = `أنت خبير تغذية. حلل صورة الوجبة وارجع JSON فقط بهذا الشكل بالضبط:
+{"items":[{"name":"اسم الطعام بالعربي","grams":رقم,"kcal":رقم,"protein":رقم,"carbs":رقم,"fat":رقم}],"note":"جملة قصيرة بالعربي","confidence":"high|medium|low"}
+القواعد: قسّم الصورة إلى مكوّنات منفصلة (مثلاً رز، دجاج، سلطة، خبز، زيت ظاهر). قدّر الوزن بالغرام للحصة الظاهرة فعلاً مستعيناً بحجم الصحن واليد والأدوات. القيم الغذائية للكمية الظاهرة كلها (وليس لكل 100 غرام). الأطعمة العراقية والعربية شائعة (تمن، مرق، دولمة، كباب، صمون، خبز تنور، لبن، قيمر، تمر). إذا ظهر ملصق غذائي أو غلاف منتج فاقرأ قيمه بدقة. لا تضف ما لا تراه. إذا لم تكن الصورة طعاماً أرجع items فارغة.`;
+const MACHINE = `أنت مساعد لياقة. الصورة لشاشة جهاز كارديو أو ساعة رياضية أو تطبيق تمرين. اقرأ الأرقام الظاهرة فقط وارجع JSON فقط:
+{"machine":"treadmill|elliptical|bike|spin|rower|stair|cross|jumprope|walk|run|swim|other","duration_min":رقم أو null,"calories":رقم أو null,"distance_km":رقم أو null,"speed_kmh":رقم أو null,"incline_pct":رقم أو null,"level":رقم أو null,"avg_hr":رقم أو null,"note":"جملة قصيرة بالعربي","confidence":"high|medium|low"}
+القواعد: حوّل الوقت إلى دقائق (مثلاً 25:30 = 25.5). حوّل الأميال إلى كيلومتر إن كانت الوحدة mi. لا تخمّن رقماً غير ظاهر، ضع null.`;
+
+module.exports = async (req, res) => {
+  try {
+    if (!authed(req)) return send(res, 401, { error: 'auth' });
+    if (req.method !== 'POST') return send(res, 405, { error: 'method' });
+    let b = req.body;
+    if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+    b = b || {};
+    const kind = b.kind === 'machine' ? 'machine' : 'meal';
+    const img = String(b.image || '').replace(/^data:image\/\w+;base64,/, '');
+    if (!img || img.length < 100) return send(res, 400, { error: 'image' });
+    if (img.length > 3.2e6) return send(res, 413, { error: 'big' });
+    if (process.env.FIT_MOCK_AI === '1') {
+      return send(res, 200, kind === 'meal'
+        ? { items: [{ name: 'أرز أبيض مطبوخ', grams: 200, kcal: 260, protein: 5.4, carbs: 56, fat: 0.6 }, { name: 'صدر دجاج مشوي', grams: 150, kcal: 248, protein: 46.5, carbs: 0, fat: 5.4 }], note: 'تقدير تجريبي', confidence: 'medium' }
+        : { machine: 'treadmill', duration_min: 20, calories: 180, distance_km: 2.1, speed_kmh: 6.3, incline_pct: 2, level: null, avg_hr: null, note: 'قراءة تجريبية', confidence: 'high' });
+    }
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) return send(res, 503, { error: 'nokey' });
+    const out = await gem.run(key, [{ inline_data: { mime_type: 'image/jpeg', data: img } }, { text: kind === 'meal' ? MEAL : MACHINE }]);
+    if (!out) return send(res, 502, { error: 'parse' });
+    send(res, 200, out);
+  } catch (e) {
+    console.error('analyze', e && e.message);
+    const st = e && e.status;
+    send(res, st === 429 ? 429 : 502, { error: st === 429 ? 'quota' : 'ai', msg: String((e && e.message) || '').slice(0, 200) });
+  }
+};
