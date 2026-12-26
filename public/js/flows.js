@@ -184,7 +184,7 @@ F.openPhoto = (kind, date, meal) => {
       const r = await F.api('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, image: data }) });
       if (kind === 'meal') showMeal(sh, r, date, meal); else showMachine(sh, r, date);
     } catch (e) {
-      const code = e.body && e.body.error; let msg = 'صار خطأ بالتحليل، حاول مرة ثانية.';
+      const code = e.body && e.body.error; let msg = 'صار خطأ بالتحليل، حاول مرة ثانية.' + (e.body && e.body.st ? ' (كود ' + esc(String(e.body.st)) + ')' : '') + (e.body && e.body.msg ? '<div class="mut sm" style="margin-top:6px;direction:ltr;text-align:left">' + esc(e.body.msg) + '</div>' : '');
       if (code === 'nokey') msg = 'ميزة الصور غير مفعلة: لازم تضيف GEMINI_API_KEY بإعدادات Vercel.'; else if (code === 'quota') msg = 'خلصت حصة Gemini المجانية مؤقتاً. جرّب بعد دقيقة.'; else if (e.status === 401) msg = 'سجّل دخول من جديد.'; else if (e.status === 413) msg = 'الصورة كبيرة، جرّب صورة ثانية.'; else if (!navigator.onLine) msg = 'لا يوجد اتصال بالإنترنت.';
       const b = $('#aiBox', sh); if (b) b.innerHTML = `<div class="badc" style="margin-bottom:10px">${msg}</div>${kind === 'meal' ? '<button class="btn blk" id="aiMan">أضف يدوياً</button>' : ''}`;
       const m = $('#aiMan', sh); if (m) m.onclick = () => F.openFoodPicker(date, meal);

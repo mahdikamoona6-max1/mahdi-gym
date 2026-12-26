@@ -35,6 +35,6 @@ module.exports = async (req, res) => {
   } catch (e) {
     console.error('analyze', e && e.message);
     const st = e && e.status;
-    send(res, st === 429 ? 429 : 502, { error: st === 429 ? 'quota' : 'ai' });
+    send(res, st === 429 ? 429 : 502, { error: st === 429 ? 'quota' : 'ai', st: st || 0, msg: String((e && e.message) || '').replace(/AIza[\w-]+/g, '***').slice(0, 160) });
   }
 };

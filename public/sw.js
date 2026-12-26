@@ -1,4 +1,4 @@
-const V = 'fit-v1';
+const V = 'fit-v2';
 const SHELL = ['/', '/css/app.css?v=1', '/js/foods.js?v=1', '/js/data.js?v=1', '/js/core.js?v=1', '/js/ui.js?v=1', '/js/pages.js?v=1', '/js/flows.js?v=1', '/js/main.js?v=1', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
