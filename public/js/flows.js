@@ -174,28 +174,52 @@ function compress(file, max) {
   });
 }
 F.openPhoto = (kind, date, meal) => {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.cssText = 'position:fixed;left:-999px;opacity:0';
-  document.body.append(inp);
-  inp.onchange = async () => {
-    const file = inp.files && inp.files[0]; inp.remove(); if (!file) return;
-    let data; try { data = await compress(file, 900); } catch (e) { return F.toast('تعذر قراءة الصورة'); }
-    const sh = F.sheet(`<h2>${kind === 'meal' ? 'تحليل الوجبة' : 'قراءة شاشة الجهاز'}</h2><img src="${data}" style="width:100%;max-height:220px;object-fit:cover;border-radius:20px;margin-bottom:14px"><div id="aiBox" class="empty"><span class="spin"></span><div style="margin-top:10px">الذكاء الاصطناعي يحلل الصورة…</div></div>`);
+  const MAXN = 4; let imgs = [], note = '';
+  const pick = (cb) => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.style.cssText = 'position:fixed;left:-999px;opacity:0';
+    document.body.append(inp);
+    inp.onchange = async () => {
+      const files = Array.from(inp.files || []).slice(0, MAXN - imgs.length); inp.remove(); if (!files.length) return;
+      try { for (const f of files) imgs.push(await compress(f, 900)); } catch (e) { F.toast('تعذر قراءة الصورة'); }
+      if (imgs.length) cb();
+    };
+    inp.click();
+  };
+  const isMeal = kind === 'meal';
+  let sh = null;
+  const compose = () => {
+    const body = `<h2>${isMeal ? 'تحليل الوجبة' : 'قراءة شاشة الجهاز'}</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">${imgs.map((d, i) => `<div style="position:relative;width:92px;height:92px"><img src="${d}" style="width:92px;height:92px;object-fit:cover;border-radius:16px"><button class="btn sm red" data-rm="${i}" style="position:absolute;top:4px;left:4px;width:26px;height:26px;padding:0;border-radius:50%;background:rgba(10,8,22,.8)" aria-label="حذف">✕</button></div>`).join('')}
+        ${imgs.length < MAXN ? `<button class="btn" id="phAdd" style="width:92px;height:92px;flex-direction:column;gap:2px;border-style:dashed"><span style="font-size:1.6rem">+</span><span class="sm mut">صورة أخرى</span></button>` : ''}</div>
+      <div class="field"><label>${isMeal ? 'توضيح للذكاء الاصطناعي (اختياري)' : 'ملاحظة (اختياري)'}</label>
+      <textarea class="inp" id="phNote" rows="3" maxlength="400" placeholder="${isMeal ? 'مثلاً: هذا تمن مع مرق باميا وقطعتين دجاج، ما فيه زيت زايد…' : 'مثلاً: شاشة جهاز الجري، المدة 25 دقيقة'}">${esc(note)}</textarea></div>
+      <button class="btn amb blk" id="phGo">🔍 حلّل ${imgs.length > 1 ? imgs.length + ' صور' : 'الصورة'}</button>`;
+    if (!sh) sh = F.sheet(body); else { sh.oninput = null; sh.onclick = null; sh.innerHTML = '<div class="grab"></div>' + body; }
+    const ta = $('#phNote', sh); ta.oninput = () => { note = ta.value; };
+    const ad = $('#phAdd', sh); if (ad) ad.onclick = () => { note = ta.value; pick(compose); };
+    $$('[data-rm]', sh).forEach(b => { b.onclick = () => { note = ta.value; imgs.splice(+b.dataset.rm, 1); if (!imgs.length) { F.closeSheet(); sh = null; return; } compose(); }; });
+    $('#phGo', sh).onclick = () => { note = ta.value; analyze(); };
+  };
+  const analyze = async () => {
+    sh.oninput = null; sh.onclick = null;
+    sh.innerHTML = `<div class="grab"></div><h2>${isMeal ? 'تحليل الوجبة' : 'قراءة شاشة الجهاز'}</h2><img src="${imgs[0]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:20px;margin-bottom:14px"><div id="aiBox" class="empty"><span class="spin"></span><div style="margin-top:10px">الذكاء الاصطناعي يحلل ${imgs.length > 1 ? imgs.length + ' صور' : 'الصورة'}…</div></div>`;
     try {
-      let r, lastE; const payload = JSON.stringify({ kind, image: data });
+      let r, lastE; const payload = JSON.stringify({ kind, images: imgs, note });
       for (let i = 0; i < 2 && !r; i++) {
         try { r = await F.api('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }); }
         catch (e2) { lastE = e2; if (e2.status === 401 || e2.status === 413 || e2.status === 503 || e2.status === 429) break; }
       }
       if (!r) throw lastE || new Error('ai');
-      if (kind === 'meal') showMeal(sh, r, date, meal); else showMachine(sh, r, date);
+      if (isMeal) showMeal(sh, r, date, meal); else showMachine(sh, r, date);
     } catch (e) {
       const code = e.body && e.body.error; let msg = 'صار خطأ بالتحليل، حاول مرة ثانية.' + (e.body && e.body.st ? ' (كود ' + esc(String(e.body.st)) + ')' : '') + (e.body && e.body.msg ? '<div class="mut sm" style="margin-top:6px;direction:ltr;text-align:left">' + esc(e.body.msg) + '</div>' : '');
-      if (code === 'nokey') msg = 'ميزة الصور غير مفعلة: لازم تضيف GEMINI_API_KEY بإعدادات Vercel.'; else if (code === 'quota') msg = 'خلصت حصة Gemini المجانية مؤقتاً. جرّب بعد دقيقة.'; else if (e.status === 401) msg = 'سجّل دخول من جديد.'; else if (e.status === 413) msg = 'الصورة كبيرة، جرّب صورة ثانية.'; else if (!navigator.onLine) msg = 'لا يوجد اتصال بالإنترنت.';
-      const b = $('#aiBox', sh); if (b) b.innerHTML = `<div class="badc" style="margin-bottom:10px">${msg}</div>${kind === 'meal' ? '<button class="btn blk" id="aiMan">أضف يدوياً</button>' : ''}`;
+      if (code === 'nokey') msg = 'ميزة الصور غير مفعلة: لازم تضيف GEMINI_API_KEY بإعدادات Vercel.'; else if (code === 'quota') msg = 'خلصت حصة Gemini المجانية مؤقتاً. جرّب بعد دقيقة.'; else if (e.status === 401) msg = 'سجّل دخول من جديد.'; else if (e.status === 413) msg = 'الصور كبيرة، قلّل عددها أو جرّب صورة ثانية.'; else if (!navigator.onLine) msg = 'لا يوجد اتصال بالإنترنت.';
+      const b = $('#aiBox', sh); if (b) b.innerHTML = `<div class="badc" style="margin-bottom:10px">${msg}</div><button class="btn amb blk" id="aiRe" style="margin-bottom:8px">↻ حاول مرة ثانية</button>${isMeal ? '<button class="btn blk" id="aiMan">أضف يدوياً</button>' : ''}`;
+      const re = $('#aiRe', sh); if (re) re.onclick = () => compose();
       const m = $('#aiMan', sh); if (m) m.onclick = () => F.openFoodPicker(date, meal);
     }
   };
-  inp.click();
+  pick(compose);
 };
 function showMeal(sh, r, date, meal) {
   const items = (r.items || []).filter(x => x && x.name && (x.grams || x.kcal)).map(x => ({ n: String(x.name), g: F.num(x.grams, 100) || 100, k: F.num(x.kcal), p: F.num(x.protein), c: F.num(x.carbs), f: F.num(x.fat), g0: F.num(x.grams, 100) || 100, on: true }));
