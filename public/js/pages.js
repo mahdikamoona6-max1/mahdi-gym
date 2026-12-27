@@ -80,7 +80,7 @@ F.pages.meals = {
     let maxM = n; ents.forEach(e => { if (e.meal !== 99 && e.meal > maxM) maxM = e.meal; });
     const secs = []; for (let i = 1; i <= maxM; i++) secs.push(i);
     const per = tg.kcal / n;
-    return `<div class="hdr"><div><div class="hname">الوجبات</div><div class="hello">سجّل كل اللي تاكله</div></div><button class="ibtn" data-a="photo">📷</button></div>
+    return `<div class="hdr"><div><div class="hname">الوجبات</div><div class="hello">سجّل كل اللي تاكله</div></div><div class="row" style="gap:8px"><button class="ibtn" data-a="text" aria-label="كتابة وجبة">✍️</button><button class="ibtn" data-a="photo" aria-label="تصوير وجبة">📷</button></div></div>
     <div class="dnav"><button data-d="1">›</button><div style="text-align:center"><b>${isToday ? 'اليوم' : F.dayName(date)}</b><div class="mut sm">${F.dateLong(date)}</div></div><button data-d="-1" ${isToday ? 'style="opacity:.3" disabled' : ''}>‹</button></div>
     <div class="card">${F.bar('السعرات (الصافي)', r0(t.k), tg.kcal, colK, 'سعرة')}${t.burn ? `<div class="mut xs" style="margin:-4px 0 10px">أكلت <span class="num">${fmt(t.eaten)}</span> − حرقت بالكارديو <span class="num">${fmt(t.burn)}</span> = <span class="num">${fmt(r0(t.k))}</span> سعرة</div>` : ''}${F.bar('البروتين', r0(t.p), tg.p, colP, 'غ')}${F.bar('الكارب', r0(t.c), tg.c, colC, 'غ')}${F.bar('الدهون', r0(t.f), tg.f, colF, 'غ')}</div>
     ${secs.map(i => {
@@ -96,6 +96,7 @@ F.pages.meals = {
       const d = e.target.closest('[data-d]'); if (d && !d.disabled) { F.ui.date = F.addDays(F.ui.date, -parseInt(d.dataset.d, 10)); if (F.ui.date > F.today()) F.ui.date = F.today(); F.refresh(); return; }
       const a = e.target.closest('[data-add]'); if (a) { F.openFoodPicker(F.ui.date, +a.dataset.add); return; }
       const p = e.target.closest('[data-ph]'); if (p) { F.openPhoto('meal', F.ui.date, +p.dataset.ph); return; }
+      if (e.target.closest('[data-a="text"]')) { F.openTextMeal(F.ui.date, F.defaultMeal()); return; }
       if (e.target.closest('[data-a="photo"]')) { F.openPhoto('meal', F.ui.date, F.defaultMeal()); return; }
       if (e.target.closest('[data-supp]')) { F.openSupp(F.ui.date); return; }
       const en = e.target.closest('[data-e]'); if (en) F.openEntry(F.ui.date, en.dataset.e);

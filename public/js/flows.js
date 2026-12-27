@@ -222,10 +222,39 @@ F.openPhoto = (kind, date, meal) => {
   };
   pick(compose);
 };
+F.openTextMeal = (date, meal) => {
+  const ex = ['٣ بيضات مسلوقة ورغيف خبز وجبن قليل', 'صحن تمن حوالي ٢٠٠ غرام مع مرق باميا وقطعتين دجاج', 'زبادي يوناني مع ملعقة عسل وحفنة لوز'];
+  const sh = F.sheet(`<h2>اكتب وجبتك</h2><div class="mut sm" style="margin:-6px 0 12px">اوصف شنو أكلت بالكميات، والذكاء الاصطناعي يحسب السعرات والماكروز ويضيفها كوجبة.</div>
+    <div class="field"><textarea class="inp" id="txM" rows="4" maxlength="600" placeholder="مثلاً: ${esc(ex[Math.floor(Math.random() * ex.length)])}"></textarea><div class="xs mut" style="margin-top:6px">🎤 تقدر تستخدم الميكروفون اللي بكيبورد الآيفون للإملاء.</div></div>
+    <button class="btn amb blk" id="txGo">✨ حلّل وأضف</button>`);
+  const ta = $('#txM', sh); setTimeout(() => ta.focus(), 350);
+  const run = async () => {
+    const text = ta.value.trim(); if (text.length < 2) { F.toast('اكتب شنو أكلت'); return; }
+    sh.oninput = null; sh.onclick = null;
+    sh.innerHTML = `<div class="grab"></div><h2>تحليل الوجبة</h2><div class="card" style="margin-bottom:12px"><div class="sm" style="white-space:pre-wrap">${esc(text)}</div></div><div id="aiBox" class="empty"><span class="spin"></span><div style="margin-top:10px">الذكاء الاصطناعي يحلل وصفك…</div></div>`;
+    try {
+      let r, lastE; const payload = JSON.stringify({ kind: 'text', text });
+      for (let k = 0; k < 2 && !r; k++) {
+        try { r = await F.api('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }); }
+        catch (e2) { lastE = e2; if (e2.status === 401 || e2.status === 413 || e2.status === 503 || e2.status === 429) break; }
+      }
+      if (!r) throw lastE || new Error('ai');
+      showMeal(sh, r, date, meal);
+    } catch (e) {
+      const code = e.body && e.body.error; let msg = 'صار خطأ بالتحليل، حاول مرة ثانية.' + (e.body && e.body.st ? ' (كود ' + esc(String(e.body.st)) + ')' : '');
+      if (code === 'nokey') msg = 'ميزة الذكاء الاصطناعي غير مفعلة: لازم GEMINI_API_KEY بإعدادات Vercel.'; else if (code === 'quota') msg = 'خلصت حصة Gemini المجانية مؤقتاً. جرّب بعد دقيقة.'; else if (e.status === 401) msg = 'سجّل دخول من جديد.'; else if (!navigator.onLine) msg = 'لا يوجد اتصال بالإنترنت.';
+      const b = $('#aiBox', sh); if (b) b.innerHTML = `<div class="badc" style="margin-bottom:10px">${msg}</div><button class="btn amb blk" id="aiRe" style="margin-bottom:8px">↻ عدّل الوصف وحاول</button><button class="btn blk" id="aiMan">أضف يدوياً</button>`;
+      const re = $('#aiRe', sh); if (re) re.onclick = () => { F.openTextMeal(date, meal); setTimeout(() => { const t2 = $('#txM'); if (t2) t2.value = text; }, 50); };
+      const m = $('#aiMan', sh); if (m) m.onclick = () => F.openFoodPicker(date, meal);
+    }
+  };
+  $('#txGo', sh).onclick = run;
+};
+
 function showMeal(sh, r, date, meal) {
   const items = (r.items || []).filter(x => x && x.name && (x.grams || x.kcal)).map(x => ({ n: String(x.name), g: F.num(x.grams, 100) || 100, k: F.num(x.kcal), p: F.num(x.protein), c: F.num(x.carbs), f: F.num(x.fat), g0: F.num(x.grams, 100) || 100, on: true }));
   const box = $('#aiBox', sh);
-  if (!items.length) { box.innerHTML = '<div class="mut" style="margin-bottom:10px">ما لقيت أكل واضح بالصورة. جرّب صورة أقرب وإضاءة أحسن.</div><button class="btn blk" id="aiMan">أضف يدوياً</button>'; $('#aiMan', sh).onclick = () => F.openFoodPicker(date, meal); return; }
+  if (!items.length) { box.innerHTML = '<div class="mut" style="margin-bottom:10px">ما لقيت أكل واضح. وضّح أكثر، أو جرّب صورة أقرب وإضاءة أحسن.</div><button class="btn blk" id="aiMan">أضف يدوياً</button>'; $('#aiMan', sh).onclick = () => F.openFoodPicker(date, meal); return; }
   const conf = { high: 'ثقة عالية', medium: 'ثقة متوسطة', low: 'ثقة منخفضة، راجع الأوزان' }[r.confidence] || '';
   const draw = () => {
     const tot = items.filter(i => i.on).reduce((a, i) => { const m = i.g / i.g0; a.k += i.k * m; a.p += i.p * m; a.c += i.c * m; a.f += i.f * m; return a; }, { k: 0, p: 0, c: 0, f: 0 });

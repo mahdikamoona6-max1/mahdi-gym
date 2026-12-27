@@ -133,10 +133,10 @@ document.addEventListener('click', e => {
   if (e.target.closest('#fabBtn')) F.fabMenu();
 });
 F.fabMenu = () => {
-  const items = [['🍽️', 'إضافة طعام', 'ابحث بقاعدة الأطعمة', 'food'], ['📷', 'تصوير وجبة (ذكاء اصطناعي)', 'صوّر أكلك وأحسب لك كل شي', 'photo'], ['🥤', 'إضافة سكوب مكمل', 'بروتين، كرياتين، بور', 'supp'], ['🏃', 'تسجيل كارديو', 'اختار الجهاز والمدة', 'cardio'], ['📷', 'تصوير شاشة جهاز الكارديو', 'يقرأ الوقت والسعرات منها', 'machine'], ['⚖️', 'تسجيل الوزن', 'يحسب عليه نظام التنشيف', 'weight']];
+  const items = [['🍽️', 'إضافة طعام', 'ابحث بقاعدة الأطعمة', 'food'], ['📷', 'تصوير وجبة (ذكاء اصطناعي)', 'صوّر أكلك وأحسب لك كل شي', 'photo'], ['✍️', 'اكتب وجبتك (ذكاء اصطناعي)', 'اوصف أكلك بالكتابة ويحسبه', 'text'], ['🥤', 'إضافة سكوب مكمل', 'بروتين، كرياتين، بور', 'supp'], ['🏃', 'تسجيل كارديو', 'اختار الجهاز والمدة', 'cardio'], ['📷', 'تصوير شاشة جهاز الكارديو', 'يقرأ الوقت والسعرات منها', 'machine'], ['⚖️', 'تسجيل الوزن', 'يحسب عليه نظام التنشيف', 'weight']];
   const sh = F.sheet(`<h2>شنو تريد تضيف؟</h2>${items.map(i => `<button class="lrow" style="width:100%;text-align:start" data-fa="${i[3]}"><div class="ic">${i[0]}</div><div class="grow"><div class="tt">${i[1]}</div><div class="ds">${i[2]}</div></div><span class="chev">‹</span></button>`).join('')}`);
   sh.onclick = e => { const b = e.target.closest('[data-fa]'); if (!b) return; const a = b.dataset.fa; F.closeSheet(true); const d = F.today();
-    if (a === 'food') F.openFoodPicker(d, F.defaultMeal()); else if (a === 'photo') F.openPhoto('meal', d, F.defaultMeal()); else if (a === 'supp') F.openSupp(d); else if (a === 'cardio') F.openCardioAdd(d); else if (a === 'machine') F.openPhoto('machine', d); else F.openWeight(); };
+    if (a === 'food') F.openFoodPicker(d, F.defaultMeal()); else if (a === 'photo') F.openPhoto('meal', d, F.defaultMeal()); else if (a === 'text') F.openTextMeal(d, F.defaultMeal()); else if (a === 'supp') F.openSupp(d); else if (a === 'cardio') F.openCardioAdd(d); else if (a === 'machine') F.openPhoto('machine', d); else F.openWeight(); };
 };
 /* الوجبة الافتراضية حسب الوقت */
 F.defaultMeal = () => { const n = (F.profile() || {}).meals || 4, h = F.nowH(); const names = F.mealNames(n); const cuts = { 3: [11, 17], 4: [11, 16, 18.5], 5: [10, 13, 16, 18.5], 6: [10, 13, 16, 18.5, 21.5] }[n] || [11, 17]; let i = 0; while (i < cuts.length && h >= cuts[i]) i++; return Math.min(i, names.length - 1) + 1; };
