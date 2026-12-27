@@ -21,7 +21,7 @@ F.macroRing = (label, val, tgt, color, unit) => {
   return `<div><div class="ringw">${F.ring(tgt ? val / tgt : 0, { color: over ? '#fb7185' : color })}<div class="t"><b class="num">${F.fmt(val)}</b><span class="num">/${F.fmt(tgt)}${unit || ''}</span></div></div><div class="rlab">${label}</div></div>`;
 };
 F.bar = (label, val, tgt, color, unit) => {
-  const pct = tgt ? Math.min(100, val / tgt * 100) : 0, over = tgt && val > tgt * 1.05;
+  const pct = tgt ? Math.max(0, Math.min(100, val / tgt * 100)) : 0, over = tgt && val > tgt * 1.05;
   return `<div class="mrow"><div class="l"><span>${label}</span><span class="num mut"><b style="color:${over ? '#fb7185' : 'var(--tx)'}">${F.fmt(val)}</b> / ${F.fmt(tgt)} ${unit || ''}</span></div><div class="bar"><i style="width:${pct}%;background:${over ? '#fb7185' : color}"></i></div></div>`;
 };
 /* أعمدة */
@@ -49,20 +49,34 @@ F.lineChart = (pts, o) => {
 };
 
 /* شاشة سفلية */
-let curSheet = null;
+let curSheet = null, histOn = false, skipPop = 0;
 F.sheet = html => {
   F.closeSheet(true);
-  const bg = document.createElement('div'), sh = document.createElement('div');
+  const bg = document.createElement('div'), sh = document.createElement('div'), btn = document.createElement('button');
   bg.className = 'sheetbg'; sh.className = 'sheet'; sh.innerHTML = '<div class="grab"></div>' + html;
+  btn.type = 'button'; btn.className = 'sback'; btn.setAttribute('aria-label', 'رجوع'); btn.innerHTML = '<span>→</span> رجوع';
+  // زر الرجوع: يرجع للخطوة السابقة إن وُجدت، وإلا يسكّر الشاشة. يُعاد وضعه إذا استُبدل محتوى الشاشة.
+  btn.onclick = e => { e.stopPropagation(); const cb = sh.querySelector('#cBack'); if (cb) { cb.click(); return; } if (typeof sh.back === 'function') { sh.back(); return; } F.closeSheet(); };
+  const place = () => { if (!sh.contains(btn)) { const g = sh.querySelector('.grab'); if (g) g.after(btn); else sh.prepend(btn); } };
+  place(); new MutationObserver(place).observe(sh, { childList: true });
   document.body.append(bg, sh); curSheet = { bg, sh };
+  if (!histOn) { try { history.pushState({ fitSheet: 1 }, ''); histOn = true; } catch (e) {} }
   bg.onclick = () => F.closeSheet();
   requestAnimationFrame(() => requestAnimationFrame(() => { bg.classList.add('show'); sh.classList.add('show'); }));
   return sh;
 };
-F.closeSheet = instant => {
+// instant = إغلاق بدون حركة (يُستعمل قبل فتح شاشة جديدة، فلا نلمس سجل المتصفح)
+F.closeSheet = (instant, fromPop) => {
   if (!curSheet) return; const { bg, sh } = curSheet; curSheet = null;
   if (instant) { bg.remove(); sh.remove(); } else { bg.classList.remove('show'); sh.classList.remove('show'); setTimeout(() => { bg.remove(); sh.remove(); F.emit('sheetclosed'); }, 300); }
+  if (!instant && !fromPop && histOn) { histOn = false; skipPop++; try { history.back(); } catch (e) { skipPop = 0; } }
+  if (fromPop) histOn = false;
 };
+// زر الرجوع بالجوال/الإيماءة: يسكّر الشاشة المفتوحة بدل ما يطلع من التطبيق
+window.addEventListener('popstate', () => {
+  if (skipPop > 0) { skipPop--; if (curSheet && !histOn) { try { history.pushState({ fitSheet: 1 }, ''); histOn = true; } catch (e) {} } return; }
+  if (curSheet) F.closeSheet(false, true);
+});
 F.sheetOpen = () => !!curSheet;
 F.confirm = (msg, okLabel, danger) => new Promise(res => {
   const sh = F.sheet(`<h2>${esc(msg)}</h2><div class="grid2"><button class="btn ${danger ? 'red' : 'pri'}" id="cfOk">${esc(okLabel || 'تأكيد')}</button><button class="btn" id="cfNo">إلغاء</button></div>`);

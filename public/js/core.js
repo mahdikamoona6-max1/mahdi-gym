@@ -142,6 +142,8 @@ FIT.dayDoc = d => FIT.get('day-' + d, { entries: [], cardio: [] });
 FIT.saveDay = (d, doc) => { doc.tgt = FIT.targets(); doc.tgt = { kcal: doc.tgt.kcal, p: doc.tgt.p, c: doc.tgt.c, f: doc.tgt.f }; FIT.set('day-' + d, doc); };
 FIT.totals = doc => (doc.entries || []).reduce((a, e) => { a.k += e.k || 0; a.p += e.p || 0; a.c += e.c || 0; a.f += e.f || 0; return a; }, { k: 0, p: 0, c: 0, f: 0 });
 FIT.burn = doc => (doc.cardio || []).reduce((a, x) => a + (x.kcal || 0), 0);
+/* السعرات الصافية = المأكول − حرق الكارديو (قد تكون سالبة). البروتين/الكارب/الدهون ما تتغير. */
+FIT.netTotals = doc => { const t = FIT.totals(doc), b = FIT.burn(doc); return Object.assign({}, t, { k: t.k - b, eaten: t.k, burn: b }); };
 
 FIT.foods = () => FIT.FOODS.concat((FIT.get('foods', { list: [] }).list || []).map(x => Object.assign({ custom: true }, x)));
 FIT.food = n => FIT.foods().find(f => f.n === n);
@@ -184,7 +186,7 @@ FIT.scoreOf = (tot, tg) => {
 FIT.dayScore = date => {
   const doc = FIT.get('day-' + date, null); if (!doc || !(doc.entries || []).length) return null;
   const tg = doc.tgt ? { kcal: doc.tgt.kcal, p: doc.tgt.p, c: doc.tgt.c, f: doc.tgt.f } : FIT.targets();
-  const tot = FIT.totals(doc); const s = FIT.scoreOf(tot, tg); s.tot = tot; s.tg = tg; return s;
+  const tot = FIT.netTotals(doc); const s = FIT.scoreOf(tot, tg); s.tot = tot; s.tg = tg; return s;
 };
 FIT.firstLog = () => { const ds = Object.keys(FIT.allDocs()).filter(k => /^day-/.test(k) && (FIT.allDocs()[k].entries || []).length).map(k => k.slice(4)).sort(); return ds[0] || null; };
 /* متوسط الالتزام لآخر n يوم؛ الأيام الفارغة بعد أول تسجيل تُحسب صفر */
@@ -229,7 +231,7 @@ FIT.runCheckpoints = () => {
 /* ---------- تنبيهات ذكية ---------- */
 FIT.nowH = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
 FIT.alerts = () => {
-  const out = [], tg = FIT.targets(), date = FIT.today(), doc = FIT.dayDoc(date), t = FIT.totals(doc), h = FIT.nowH(), pr = FIT.profile();
+  const out = [], tg = FIT.targets(), date = FIT.today(), doc = FIT.dayDoc(date), t = FIT.netTotals(doc), h = FIT.nowH(), pr = FIT.profile();
   const n = (doc.entries || []).length;
   const exp = FIT.clamp((h - 7) / 16, 0, 1);
   const rem = { k: tg.kcal - t.k, p: tg.p - t.p, c: tg.c - t.c, f: tg.f - t.f };

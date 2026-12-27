@@ -19,7 +19,7 @@ const suppCount = (doc, s) => { const e = (doc.entries || []).find(x => x.src ==
 /* ================= الرئيسية ================= */
 F.pages.home = {
   render() {
-    const pr = F.profile() || {}, tg = F.targets(), date = F.today(), doc = F.dayDoc(date), t = F.totals(doc), burn = F.burn(doc), al = F.alerts();
+    const pr = F.profile() || {}, tg = F.targets(), date = F.today(), doc = F.dayDoc(date), t = F.netTotals(doc), burn = F.burn(doc), al = F.alerts();
     const sc = F.dayScore(date), wk = F.rangeScore(date, 7), mo = F.rangeScore(date, 30), plan = F.get('plan', null);
     const rem = { k: tg.kcal - t.k, p: tg.p - t.p, c: tg.c - t.c, f: tg.f - t.f };
     const bad = al.filter(a => a.lv !== 'info');
@@ -45,7 +45,7 @@ F.pages.home = {
     <div class="card coach"><div class="face"><i>${coach.ic === '🤖' ? '🤖' : coach.ic}</i></div><div class="grow"><div><b>مدربي الذكي</b><span class="tag">تنبيه</span></div><div class="mut sm" style="margin-top:2px">${esc(coach.t)}${coach.d ? ' — ' + esc(coach.d) : ''}</div></div></div>
     <div class="card"><h3>تقدم اليوم</h3>
       <div class="rings">${F.macroRing('سعرات', r0(t.k), tg.kcal, colK)}${F.macroRing('بروتين', r0(t.p), tg.p, colP, 'غ')}${F.macroRing('كارب', r0(t.c), tg.c, colC, 'غ')}${F.macroRing('دهون', r0(t.f), tg.f, colF, 'غ')}</div>
-      <div class="row spread" style="margin-top:14px"><div><div class="mut xs">المتبقي</div><b class="${rem.k < 0 ? 'badc' : ''}"><span class="num">${rem.k < 0 ? '+' + fmt(-rem.k) : fmt(rem.k)}</span> ${rem.k < 0 ? 'زيادة' : 'سعرة'}</b></div><div><div class="mut xs">حرق الكارديو</div><b class="num">🔥 ${fmt(burn)}</b></div><div><div class="mut xs">وجبات مسجلة</div><b class="num">${(doc.entries || []).length}</b></div></div>
+      <div class="row spread" style="margin-top:14px"><div><div class="mut xs">المتبقي</div><b class="${rem.k < 0 ? 'badc' : ''}"><span class="num">${rem.k < 0 ? '+' + fmt(-rem.k) : fmt(rem.k)}</span> ${rem.k < 0 ? 'زيادة' : 'سعرة'}</b></div><div><div class="mut xs">كارديو (يُخصم)</div><b class="num">🔥 −${fmt(burn)}</b></div><div><div class="mut xs">وجبات مسجلة</div><b class="num">${(doc.entries || []).length}</b></div></div>
     </div>
     <div class="card" data-go="progress" style="cursor:pointer"><h3>التزامي بالأكل</h3>
       <div class="row"><div class="ringw" style="width:92px;flex:none">${F.ring((sc ? sc.score : 0) / 100, { color: F.scoreColor(sc ? sc.score : null) })}<div class="t"><b class="num">${sc ? sc.score : '—'}</b><span>اليوم</span></div></div>
@@ -66,7 +66,7 @@ F.pages.home = {
   }
 };
 F.openAlerts = () => {
-  const al = F.alerts(), tg = F.targets(), t = F.totals(F.dayDoc(F.today())), rem = { k: tg.kcal - t.k, p: tg.p - t.p, c: tg.c - t.c, f: tg.f - t.f };
+  const al = F.alerts(), tg = F.targets(), t = F.netTotals(F.dayDoc(F.today())), rem = { k: tg.kcal - t.k, p: tg.p - t.p, c: tg.c - t.c, f: tg.f - t.f };
   const need = al.find(a => a.need), sg = need ? F.suggest(rem, 3) : [];
   const sh = F.sheet(`<h2>التنبيهات</h2>${al.length ? al.map(a => `<div class="alert ${a.lv}"><div class="ai">${a.ic}</div><div><b>${esc(a.t)}</b><span>${esc(a.d)}</span></div></div>`).join('') : '<div class="empty">كل شي تمام 👌 ما كو تنبيهات</div>'}${sg.length ? `<h2 style="margin-top:14px">اقتراحات سريعة</h2>${sg.map(x => `<div class="sugg"><div class="grow"><b>${esc(x.q.n)}</b>${macLine(x.m)}</div><button class="btn sm pri" data-addq="${esc(x.q.n)}">أضف</button></div>`).join('')}` : ''}`);
   sh.onclick = e => { const q = e.target.closest('[data-addq]'); if (!q) return; const qq = F.QUICK.find(z => z.n === q.dataset.addq); F.entriesFromQuick(qq, F.defaultMeal()).forEach(en => F.addEntry(F.today(), en)); F.closeSheet(); F.toast('تمت الإضافة'); };
@@ -75,14 +75,14 @@ F.openAlerts = () => {
 /* ================= الوجبات ================= */
 F.pages.meals = {
   render() {
-    const date = F.ui.date, pr = F.profile() || {}, n = pr.meals || 4, names = F.mealNames(n), doc = F.dayDoc(date), tg = F.targets(), t = F.totals(doc);
+    const date = F.ui.date, pr = F.profile() || {}, n = pr.meals || 4, names = F.mealNames(n), doc = F.dayDoc(date), tg = F.targets(), t = F.netTotals(doc);
     const ents = doc.entries || []; const isToday = date === F.today();
     let maxM = n; ents.forEach(e => { if (e.meal !== 99 && e.meal > maxM) maxM = e.meal; });
     const secs = []; for (let i = 1; i <= maxM; i++) secs.push(i);
     const per = tg.kcal / n;
     return `<div class="hdr"><div><div class="hname">الوجبات</div><div class="hello">سجّل كل اللي تاكله</div></div><button class="ibtn" data-a="photo">📷</button></div>
     <div class="dnav"><button data-d="1">›</button><div style="text-align:center"><b>${isToday ? 'اليوم' : F.dayName(date)}</b><div class="mut sm">${F.dateLong(date)}</div></div><button data-d="-1" ${isToday ? 'style="opacity:.3" disabled' : ''}>‹</button></div>
-    <div class="card">${F.bar('السعرات', r0(t.k), tg.kcal, colK, 'سعرة')}${F.bar('البروتين', r0(t.p), tg.p, colP, 'غ')}${F.bar('الكارب', r0(t.c), tg.c, colC, 'غ')}${F.bar('الدهون', r0(t.f), tg.f, colF, 'غ')}</div>
+    <div class="card">${F.bar('السعرات (الصافي)', r0(t.k), tg.kcal, colK, 'سعرة')}${t.burn ? `<div class="mut xs" style="margin:-4px 0 10px">أكلت <span class="num">${fmt(t.eaten)}</span> − حرقت بالكارديو <span class="num">${fmt(t.burn)}</span> = <span class="num">${fmt(r0(t.k))}</span> سعرة</div>` : ''}${F.bar('البروتين', r0(t.p), tg.p, colP, 'غ')}${F.bar('الكارب', r0(t.c), tg.c, colC, 'غ')}${F.bar('الدهون', r0(t.f), tg.f, colF, 'غ')}</div>
     ${secs.map(i => {
       const list = ents.filter(e => e.meal === i), mt = F.totals({ entries: list }), nm = names[i - 1] || ('وجبة ' + i);
       return `<div class="card"><div class="row spread" style="margin-bottom:6px"><div><b style="font-size:1.1rem">${nm}</b><div class="xs mut"><span class="num">${fmt(mt.k)}</span> سعرة · حوالي <span class="num">${fmt(per)}</span> للوجبة</div></div><div class="row" style="gap:8px"><button class="btn sm" data-ph="${i}">📷</button><button class="btn sm pri" data-add="${i}">+ طعام</button></div></div>
@@ -145,7 +145,7 @@ F.pages.progress = {
     const seg = `<div class="seg">${[['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري'], ['weight', 'الوزن']].map(x => `<button class="${tab === x[0] ? 'on' : ''}" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`;
     let body = '';
     if (tab === 'day') {
-      const d = F.ui.pday, s = F.dayScore(d), doc = F.dayDoc(d), t = F.totals(doc), tgd = s ? s.tg : tg;
+      const d = F.ui.pday, s = F.dayScore(d), doc = F.dayDoc(d), t = F.netTotals(doc), tgd = s ? s.tg : tg;
       body = `<div class="dnav"><button data-pd="1">›</button><div style="text-align:center"><b>${d === today ? 'اليوم' : F.dayName(d)}</b><div class="mut sm">${F.dateLong(d)}</div></div><button data-pd="-1" ${d === today ? 'style="opacity:.3" disabled' : ''}>‹</button></div>
       <div class="card"><div class="row"><div class="ringw" style="width:120px;flex:none">${F.ring((s ? s.score : 0) / 100, { color: F.scoreColor(s ? s.score : null), stroke: 10 })}<div class="t"><b class="num" style="font-size:1.8rem">${s ? s.score : '—'}</b><span>اليوم</span></div></div>
         <div class="grow"><b>${!s ? 'ما كو تسجيل بهذا اليوم' : s.score >= 80 ? 'التزام ممتاز 🔥' : s.score >= 60 ? 'جيد، تقدر تتحسن' : 'ضعيف، بكرة أحسن'}</b><div class="mut sm">السعرات 40% · البروتين 30% · الكارب 15% · الدهون 15%</div></div></div></div>
@@ -231,7 +231,7 @@ F.pages.settings = {
   noTabs: false,
   render() {
     const pr = F.profile() || {}, sups = F.supps(), cf = (F.get('foods', { list: [] }).list || []);
-    return `<div class="hdr"><div><div class="hname">الإعدادات</div><div class="hello">معلوماتك وبياناتك</div></div><button class="ibtn" data-go="home">✕</button></div>
+    return `<div class="hdr"><div><div class="hname">الإعدادات</div><div class="hello">معلوماتك وبياناتك</div></div><button class="btn sm" data-go="home">→ رجوع</button></div>
     <div id="pForm">${profileForm(pr)}</div><div class="card" id="calcBox">${calcBox(pr)}</div>
     <div class="card"><h3>المكملات <small>القيم لسكوب واحد</small></h3>${sups.map(s => `<button class="lrow" style="width:100%;text-align:start" data-es="${esc(s.id)}"><div class="ic">${s.ic || '💊'}</div><div class="grow"><div class="tt">${esc(s.n)}</div><div class="ds num">${s.g} غ · ${s.k} سعرة · P${s.p} C${s.c} F${s.f}</div></div><span class="chev">‹</span></button>`).join('')}<button class="btn blk sm" style="margin-top:10px" data-es="new">+ إضافة مكمل جديد</button></div>
     <div class="card"><h3>أطعمتي الخاصة</h3>${cf.length ? cf.map(x => `<div class="lrow"><div class="grow"><div class="tt">${esc(x.n)}</div><div class="ds num">لكل 100 غ: ${x.k} سعرة · P${x.p} C${x.c} F${x.f}</div></div><button class="btn sm red" data-cf="${esc(x.n)}">حذف</button></div>`).join('') : '<div class="empty sm">ما أضفت أطعمة خاصة</div>'}<button class="btn blk sm" style="margin-top:10px" data-a="newfood">+ طعام جديد</button></div>

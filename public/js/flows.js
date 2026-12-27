@@ -47,6 +47,7 @@ F.openQty = (food, date, meal) => {
     <div class="field" style="margin-top:14px"><label>الوجبة</label>${mealChips(meal)}</div><button class="btn amb blk" id="qAdd" style="margin-top:6px">أضف للوجبة</button>`);
   const grams = () => F.num($('#qV', sh), 0) || 0;
   const g = () => { const u = units[+$('#qU', sh).value]; return F.num($('#qV', sh).value, 0) * u.g; };
+  sh.back = () => F.openFoodPicker(date, meal);
   const upd = () => { const gg = g(), m = gg / 100; const mm = { k: food.k * m, p: food.p * m, c: food.c * m, f: food.f * m }; $('#qG', sh).textContent = '= ' + r0(gg) + ' غرام'; $('#qMac', sh).innerHTML = macBlock(mm); };
   const step = () => units[+$('#qU', sh).value].g === 1 ? 10 : 0.5;
   upd(); pickChip(sh);
