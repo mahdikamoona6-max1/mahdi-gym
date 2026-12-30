@@ -81,7 +81,8 @@ F.pages.meals = {
     const secs = []; for (let i = 1; i <= maxM; i++) secs.push(i);
     const per = tg.kcal / n;
     return `<div class="hdr"><div><div class="hname">الوجبات</div><div class="hello">سجّل كل اللي تاكله</div></div><div class="row" style="gap:8px"><button class="ibtn" data-a="text" aria-label="كتابة وجبة">✍️</button><button class="ibtn" data-a="photo" aria-label="تصوير وجبة">📷</button></div></div>
-    <div class="dnav"><button data-d="1">›</button><div style="text-align:center"><b>${isToday ? 'اليوم' : F.dayName(date)}</b><div class="mut sm">${F.dateLong(date)}</div></div><button data-d="-1" ${isToday ? 'style="opacity:.3" disabled' : ''}>‹</button></div>
+    <div class="dnav"><button data-d="1">›</button><div style="text-align:center;position:relative;flex:1"><b>${isToday ? 'اليوم' : F.dayName(date)} 📅</b><div class="mut sm">${F.dateLong(date)}</div><input type="date" id="dpick" value="${date}" max="${F.today()}" aria-label="اختر تاريخ" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></div><button data-d="-1" ${isToday ? 'style="opacity:.3" disabled' : ''}>‹</button></div>
+    <div class="row" style="gap:8px;margin:-6px 0 12px;flex-wrap:wrap">${[[0,'اليوم'],[1,'أمس'],[2,'قبل يومين']].map(c => `<button class="btn sm ${date === F.addDays(F.today(), -c[0]) ? 'pri' : ''}" data-go="${c[0]}">${c[1]}</button>`).join('')}</div>${isToday ? '' : `<div class="card" style="background:var(--card2);padding:10px 14px"><b>📝 تسجّل على يوم سابق:</b> <span class="num">${F.dateLong(date)}</span><div class="xs mut">كل شي تضيفه (أكل، صور، كتابة، مكملات) ينحسب على هذا اليوم.</div></div>`}
     <div class="card">${F.bar('السعرات (الصافي)', r0(t.k), tg.kcal, colK, 'سعرة')}${t.burn ? `<div class="mut xs" style="margin:-4px 0 10px">أكلت <span class="num">${fmt(t.eaten)}</span> − حرقت بالكارديو <span class="num">${fmt(t.burn)}</span> = <span class="num">${fmt(r0(t.k))}</span> سعرة</div>` : ''}${F.bar('البروتين', r0(t.p), tg.p, colP, 'غ')}${F.bar('الكارب', r0(t.c), tg.c, colC, 'غ')}${F.bar('الدهون', r0(t.f), tg.f, colF, 'غ')}</div>
     ${secs.map(i => {
       const list = ents.filter(e => e.meal === i), mt = F.totals({ entries: list }), nm = names[i - 1] || ('وجبة ' + i);
@@ -92,8 +93,10 @@ F.pages.meals = {
       ${ents.filter(e => e.meal === 99).length ? ents.filter(e => e.meal === 99).map(e => `<button class="fcard" style="width:100%;text-align:start" data-e="${esc(e.id)}"><div class="grow"><div><b>${esc(e.n)}</b></div><div class="xs mut">${esc(e.lbl)}</div>${macLine(e)}</div><span class="chev">‹</span></button>`).join('') : '<div class="empty sm">ما أخذت مكملات</div>'}</div>`;
   },
   bind(v) {
+    v.onchange = e => { const t = e.target; if (t.id === 'dpick' && t.value) { F.ui.date = t.value > F.today() ? F.today() : t.value; t.blur(); F.refresh(); } };
     v.onclick = e => {
       const d = e.target.closest('[data-d]'); if (d && !d.disabled) { F.ui.date = F.addDays(F.ui.date, -parseInt(d.dataset.d, 10)); if (F.ui.date > F.today()) F.ui.date = F.today(); F.refresh(); return; }
+      const gg = e.target.closest('[data-go]'); if (gg) { F.ui.date = F.addDays(F.today(), -parseInt(gg.dataset.go, 10)); F.refresh(); return; }
       const a = e.target.closest('[data-add]'); if (a) { F.openFoodPicker(F.ui.date, +a.dataset.add); return; }
       const p = e.target.closest('[data-ph]'); if (p) { F.openPhoto('meal', F.ui.date, +p.dataset.ph); return; }
       if (e.target.closest('[data-a="text"]')) { F.openTextMeal(F.ui.date, F.defaultMeal()); return; }
