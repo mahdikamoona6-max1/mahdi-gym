@@ -1,5 +1,5 @@
-const V = 'fit-v7';
-const SHELL = ['/', '/css/app.css?v=7', '/js/foods.js?v=7', '/js/data.js?v=7', '/js/core.js?v=7', '/js/ui.js?v=7', '/js/pages.js?v=7', '/js/flows.js?v=7', '/js/main.js?v=7', '/manifest.webmanifest'];
+const V = 'fit-v8';
+const SHELL = ['/', '/css/app.css?v=8', '/js/foods.js?v=8', '/js/data.js?v=8', '/js/core.js?v=8', '/js/ui.js?v=8', '/js/pages.js?v=8', '/js/flows.js?v=8', '/js/main.js?v=8', '/js/theme.js?v=8', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
