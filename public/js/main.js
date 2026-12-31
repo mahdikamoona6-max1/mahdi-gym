@@ -30,3 +30,18 @@ async function boot() {
 boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
+
+/* تحديث تلقائي: إذا نزلت نسخة جديدة يعيد تحميل التطبيق لوحده */
+(function () {
+  const ms = document.querySelector('script[src*="main.js"]'), cur = ms && (/v=(\d+)/.exec(ms.getAttribute('src')) || [])[1]; 
+  async function chk() {
+    if (!cur) return;
+    try {
+      const t = await (await fetch('/?_=' + Date.now(), { cache: 'no-store' })).text(), m = /main\.js\?v=(\d+)/.exec(t);
+      if (m && m[1] !== cur) { let done = ''; try { done = sessionStorage.getItem('fit_rl') || ''; } catch (e) { } if (done === m[1]) return; try { sessionStorage.setItem('fit_rl', m[1]); } catch (e) { }
+        try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
+        location.reload(); }
+    } catch (e) { }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chk(); }); setTimeout(chk, 1500);
+})();
