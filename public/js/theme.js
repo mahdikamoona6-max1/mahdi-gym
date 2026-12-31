@@ -12,6 +12,14 @@
   }
   var saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
   apply(saved === 'light' ? 'light' : 'dark');
+  /* تحديث إجباري: يمسح الكاش ويعيد التحميل */
+  function forceUpdate() {
+    var go = function () { location.reload(); };
+    var p = [];
+    if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+    if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+    Promise.all(p).then(go, go);
+  }
   function toggle() { apply(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); }
 
   /* إضافة زر الوضع داخل الهيدر */
@@ -20,12 +28,13 @@
     var b = document.createElement('button');
     b.className = 'thm'; b.type = 'button'; b.setAttribute('aria-label', 'تبديل الوضع الليلي والنهاري');
     b.textContent = root.getAttribute('data-theme') === 'light' ? '🌙' : '☀️';
+    var rf = document.createElement('button'); rf.className = 'thm rfr'; rf.type = 'button'; rf.textContent = '🔄'; rf.setAttribute('aria-label', 'تحديث التطبيق');
     var last = h.lastElementChild;
-    if (last && (last.classList.contains('hbtns') || last.classList.contains('row'))) last.insertBefore(b, last.firstChild);
-    else if (last && last.classList.contains('ibtn')) { var w = document.createElement('div'); w.className = 'hbtns'; h.replaceChild(w, last); w.appendChild(b); w.appendChild(last); }
-    else h.appendChild(b);
+    if (last && (last.classList.contains('hbtns') || last.classList.contains('row'))) { last.insertBefore(rf, last.firstChild); last.insertBefore(b, last.firstChild); }
+    else if (last && last.classList.contains('ibtn')) { var w = document.createElement('div'); w.className = 'hbtns'; h.replaceChild(w, last); w.appendChild(b); w.appendChild(rf); w.appendChild(last); }
+    else { h.appendChild(b); h.appendChild(rf); }
   }
-  document.addEventListener('click', function (e) { if (e.target.closest('.thm')) { e.stopPropagation(); toggle(); } }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest('.rfr')) { e.stopPropagation(); forceUpdate(); return; } if (e.target.closest('.thm')) { e.stopPropagation(); toggle(); } }, true);
 
   /* ظل الهيدر عند التمرير */
   function onScroll(e) { var t = e && e.target && e.target.scrollTop, y = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0, t || 0) > 6; document.querySelectorAll('.hdr').forEach(function (h) { h.classList.toggle('scrolled', y); }); }
