@@ -130,7 +130,7 @@ window.addEventListener('hashchange', () => render((location.hash.replace(/^#\//
 F.start = () => render((location.hash.replace(/^#\//, '') || 'home'));
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if (t) { F.go(t.dataset.tab); return; }
-  if (e.target.closest('#fabBtn')) F.fabMenu();
+  if (e.target.closest('#fabBtn')) { const fb = $('#fabBtn'); if (fb) { fb.classList.add('spin'); setTimeout(() => fb.classList.remove('spin'), 420); } F.fabMenu(); }
 });
 F.fabMenu = () => {
   const items = [['🍽️', 'إضافة طعام', 'ابحث بقاعدة الأطعمة', 'food'], ['📷', 'تصوير وجبة (ذكاء اصطناعي)', 'صوّر أكلك وأحسب لك كل شي', 'photo'], ['✍️', 'اكتب وجبتك (ذكاء اصطناعي)', 'اوصف أكلك بالكتابة ويحسبه', 'text'], ['🥤', 'إضافة سكوب مكمل', 'بروتين، كرياتين، بور', 'supp'], ['🏃', 'تسجيل كارديو', 'اختار الجهاز والمدة', 'cardio'], ['📷', 'تصوير شاشة جهاز الكارديو', 'يقرأ الوقت والسعرات منها', 'machine'], ['⚖️', 'تسجيل الوزن', 'يحسب عليه نظام التنشيف', 'weight']];
